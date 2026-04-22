@@ -17,6 +17,9 @@ static void cmd_help(void) {
     "  help        - this help\n"
     "  clear       - clear screen\n"
     "  ps          - list tasks\n"
+    "  ls          - list built-in runnable tasks/files\n"
+    "  cat <name>  - show built-in file content\n"
+    "  run <name>  - spawn built-in task\n"
     "  demo        - spawn demo printer\n"
   );
 }
@@ -30,11 +33,62 @@ static void cmd_ps(void) {
   put("\n");
 }
 
+static void cmd_ls(void) {
+  put("tasks:\n");
+  put("  demo\n");
+  put("  idle\n");
+  put("files:\n");
+  put("  motd\n");
+  put("  about\n");
+}
+
+static void cmd_cat(const char *name) {
+  if (!name || name[0] == 0) {
+    put("usage: cat <name>\n");
+    return;
+  }
+  if (!strcmp(name, "motd")) {
+    put("BareMetal OS shell\n");
+    put("Try: help, ps, run demo\n");
+    return;
+  }
+  if (!strcmp(name, "about")) {
+    put("This is a small kernel with preemptive scheduling\n");
+    put("and int 0x80 syscalls: write, spawn, exit.\n");
+    return;
+  }
+  put("cat: no such file\n");
+}
+
+static void cmd_run(const char *name) {
+  if (!name || name[0] == 0) {
+    put("usage: run <task>\n");
+    return;
+  }
+  if (!strcmp(name, "demo")) {
+    long id = sys_spawn(demo_task, 0);
+    if (id < 0) put("run: failed to spawn demo\n");
+    return;
+  }
+  if (!strcmp(name, "idle")) {
+    put("run: idle is already started at boot\n");
+    return;
+  }
+  put("run: unknown task\n");
+}
+
 static void run_line(const char *line) {
+  const char *arg = line;
+  while (*arg && *arg != ' ') arg++;
+  if (*arg == ' ') arg++;
+
   if (line[0] == 0) return;
   if (!strcmp(line, "help")) { cmd_help(); return; }
   if (!strcmp(line, "clear")) { console_clear(); return; }
   if (!strcmp(line, "ps")) { cmd_ps(); return; }
+  if (!strcmp(line, "ls")) { cmd_ls(); return; }
+  if (line[0] == 'c' && line[1] == 'a' && line[2] == 't' && (line[3] == 0 || line[3] == ' ')) { cmd_cat(arg); return; }
+  if (line[0] == 'r' && line[1] == 'u' && line[2] == 'n' && (line[3] == 0 || line[3] == ' ')) { cmd_run(arg); return; }
   if (!strcmp(line, "demo")) { sys_spawn(demo_task, 0); return; }
   put("unknown command. try 'help'.\n");
 }
@@ -71,6 +125,10 @@ void shell_task(void *arg) {
         n--;
         console_putc('\b');
       }
+      continue;
+    }
+
+    if (c == '\t') {
       continue;
     }
 

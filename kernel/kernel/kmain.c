@@ -20,14 +20,14 @@ void kmain(void) {
 
   idt_init();
   pic_init();
+  pit_init(100);
   keyboard_init();
   sched_init();
+  task_create("shell", shell_task, 0);
+  task_create("demo", demo_task, 0);
+  task_create("idle", idle_task, 0);
 
   interrupts_enable();
-
-  /* Safe mode: run shell directly until scheduler switching is stabilized. */
-  shell_task(0);
-
   for (;;) {
     __asm__ volatile("hlt");
   }

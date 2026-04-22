@@ -20,14 +20,15 @@ void kmain(void) {
 
   idt_init();
   pic_init();
+  pic_set_mask(0, 0); /* unmask PIT timer IRQ */
+  pic_set_mask(1, 0); /* unmask keyboard IRQ */
   pit_init(100);
   keyboard_init();
   sched_init();
-  task_create("shell", shell_task, 0);
-  task_create("demo", demo_task, 0);
-  task_create("idle", idle_task, 0);
 
   interrupts_enable();
+  /* Safe interactive mode: run shell directly so input works reliably. */
+  shell_task(0);
   for (;;) {
     __asm__ volatile("hlt");
   }
